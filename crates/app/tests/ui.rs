@@ -6516,10 +6516,14 @@ fn the_row_menu_has_the_new_items_in_order() {
         let rest = &menu[i + m.len()..];
         &rest[..rest.find('"').unwrap()]
     }).collect();
+    let exclusion = r#"title: root.excluded ? "Include in Aequilibrium" : "Exclude from Aequilibrium";"#;
+    let at = menu.find(exclusion).expect("the Aequilibrium item says what it will do");
+    assert!(at > menu.find("Set CPU priority...").unwrap() && at < menu.find("Open file location").unwrap());
+    assert!(src.contains("excluded: r.excluded;"), "each row's menu knows");
+    assert!(src.contains("excluded: root.current-excluded;"), "the list's menu knows");
     assert_eq!(titles, [
         "End task", "End process tree", "Efficiency mode",
         "Set CPU affinity...", "Set CPU priority...",
-        "Exclude from Aequilibrium",
         "Open file location", "Search online", "Properties", "Go to service(s)",
         "Create memory dump file",
         "Details",
@@ -6566,4 +6570,80 @@ fn a_toast_action_shows_its_button() {
     ui.on_toast_action_clicked(move || *c.borrow_mut() += 1);
     ElementHandle::find_by_accessible_label(&ui, "Open folder").next().expect("button").invoke_accessible_default_action();
     assert_eq!(*clicked.borrow(), 1);
+}
+
+// ---- Aequilibrium exclusions (docs/superpowers/plans/2026-12-11-aequilibrium-exclusions.md) ----
+
+const NO_EXCLUSIONS: &str = "No excluded apps. To exclude an app, right-click it in the Overview.";
+
+fn excluding(images: &[&str]) -> Settings {
+    let mut s = Settings::default();
+    s.moderator.exclusions = images.iter().map(|i| i.to_string()).collect();
+    s
+}
+
+fn remove_button(ui: &MainWindow, image: &str) -> Option<El> {
+    setting_control(ui, &format!("Remove {image} from the excluded apps"))
+}
+
+#[test]
+fn the_settings_list_the_excluded_apps_by_name() {
+    let dir = Scratch::new("exclusions-list");
+    let (ui, _, _) = settings_wired(&dir, excluding(&["obs64.exe", "Blender.exe", "zoom.exe"]), false);
+    let y = |image: &str| rect_of(&text(&ui, image).unwrap_or_else(|| panic!("{image} is listed"))).1;
+    assert!(y("Blender.exe") < y("obs64.exe") && y("obs64.exe") < y("zoom.exe"), "sorted without regard to case");
+    assert!(rect_of(&switch(&ui, "Aequilibrium (Runaway CPU restraint)")).1 < y("Blender.exe"), "below the switch");
+    assert!(text(&ui, NO_EXCLUSIONS).is_none());
+}
+
+#[test]
+fn no_excluded_apps_says_how_to_exclude_one() {
+    let dir = Scratch::new("exclusions-none");
+    let (ui, _, _) = settings_wired(&dir, Settings::default(), false);
+    assert!(text(&ui, NO_EXCLUSIONS).is_some());
+}
+
+#[test]
+fn removing_an_excluded_app_updates_the_page_the_worker_and_the_file() {
+    let dir = Scratch::new("exclusions-remove");
+    let (ui, controls, settings) = settings_wired(&dir, excluding(&["obs64.exe", "blender.exe"]), false);
+    remove_button(&ui, "obs64.exe").expect("Remove").invoke_accessible_default_action();
+    assert!(remove_button(&ui, "obs64.exe").is_none() && text(&ui, "obs64.exe").is_none(), "gone from the page");
+    assert!(remove_button(&ui, "blender.exe").is_some(), "the other stays");
+    assert_eq!(settings.borrow().moderator.exclusions, ["blender.exe"]);
+    assert_eq!(controls.moderator_config().exclusions, ["blender.exe"], "in effect at once");
+    saved(&dir.0.join("settings.json"), "obs64 included", |s| s.moderator.exclusions == ["blender.exe"]);
+    remove_button(&ui, "blender.exe").expect("Remove").invoke_accessible_default_action();
+    assert!(text(&ui, NO_EXCLUSIONS).is_some(), "the last one removed");
+}
+
+#[test]
+fn the_search_finds_the_excluded_apps() {
+    let dir = Scratch::new("exclusions-search");
+    let (ui, _, _) = settings_wired(&dir, excluding(&["obs64.exe"]), false);
+    search_settings(&ui, "excluded");
+    assert!(remove_button(&ui, "obs64.exe").is_some());
+    search_settings(&ui, "tray");
+    assert!(remove_button(&ui, "obs64.exe").is_none());
+}
+
+#[test]
+fn an_open_modal_disables_remove() {
+    let dir = Scratch::new("exclusions-modal");
+    let (ui, _, settings) = settings_wired(&dir, excluding(&["obs64.exe"]), false);
+    ui.set_details_visible(true);
+    let remove = remove_button(&ui, "obs64.exe").expect("Remove");
+    assert_eq!(remove.accessible_enabled(), Some(false));
+    remove.invoke_accessible_default_action();
+    assert_eq!(settings.borrow().moderator.exclusions, ["obs64.exe"]);
+}
+
+#[test]
+fn a_long_image_name_leaves_remove_in_the_window() {
+    let ui = settings_window(760, 2600);
+    let long = format!("{}.exe", "a-very-long-image-name-".repeat(10));
+    negotium::settingspage::apply_settings(&ui, &excluding(&[&long]));
+    let (name, remove) = (rect_of(&text(&ui, &long).expect("listed")), rect_of(&remove_button(&ui, &long).expect("Remove")));
+    assert!(name.0 + name.2 <= remove.0, "the name stops before the button: {name:?} {remove:?}");
+    assert!(remove.0 + remove.2 <= 760.0 - 14.0, "clear of the scrollbar gutter: {remove:?}");
 }

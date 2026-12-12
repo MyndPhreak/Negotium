@@ -67,3 +67,8 @@ impl Default for ModeratorConfig {
         }
     }
 }
+
+impl ModeratorConfig {
+    /// Excludes `image` from Aequilibrium, or includes it again (see [`crate::same_image`]).
+    pub fn set_excluded(&mut self, _image: &str, _excluded: bool) {}
+}

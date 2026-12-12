@@ -494,6 +494,13 @@ mod tests {
     }
 
     #[test]
+    fn a_new_moderator_config_wakes_the_worker() {
+        let c = Controls::default();
+        c.set_moderator_config(negotium_moderator::ModeratorConfig::default());
+        assert!(c.wait(Duration::from_millis(20)), "an exclusion shows and acts without waiting for the next tick");
+    }
+
+    #[test]
     fn a_ports_refresh_is_taken_once_and_wakes_the_worker() {
         let c = Controls::default();
         assert!(!c.take_ports_refresh(), "false by default");

@@ -57,6 +57,8 @@ pub struct RowView {
     pub actionable: bool,
     /// A process of it hosts Windows services: Go to service(s) applies.
     pub hosts_services: bool,
+    /// The user excluded its main process's image from Aequilibrium: the menu offers to include it.
+    pub excluded: bool,
     /// Gone since the list froze: held in place (so no other row shifts under the pointer), inert.
     pub exited: bool,
     pub kind: RowKind,
@@ -494,6 +496,7 @@ pub fn build_frame(
             hung, expandable: r.processes.len() > 1,
             actionable: r.key != AppKey::Windows,
             hosts_services: false,
+            excluded: false,
             exited: false,
             kind: RowKind::App, sub, bars: bars(r), icon: image_path.unwrap_or_default(),
             windows: r.key == AppKey::Windows, last_in_card: false, pid: String::new(),
@@ -535,7 +538,7 @@ pub fn build_frame(
                     net: p.net.map(|n| format::bit_rate(n.total())).unwrap_or_else(|| "—".into()),
                     // Its own hung text, so Force close shows on (and targets) this process even
                     // when its app row is the never-actionable Windows group.
-                    hung: p.hung_for_ms.map(format::hung).unwrap_or_default(), expandable: false, actionable: true, hosts_services: false,
+                    hung: p.hung_for_ms.map(format::hung).unwrap_or_default(), expandable: false, actionable: true, hosts_services: false, excluded: false,
                     exited: false, kind: RowKind::Proc, sub: String::new(), bars: [0.0; 5],
                     icon: image_of.get(&pid_key).map(|s| s.to_string()).unwrap_or_default(), windows: false,
                     last_in_card: n == last, pid: p.pid.to_string(),
@@ -710,9 +713,29 @@ pub fn mark_service_hosts(frame: &mut Frame, service_pids: &HashSet<u32>) {
     }
 }
 
+/// Marks every row whose main process's image the user excluded from Aequilibrium: the image the
+/// row menu's item acts on.
+pub fn mark_excluded(_frame: &mut Frame, _exclusions: &[String]) {}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn rows_whose_image_is_excluded_are_marked() {
+        let row = |id| RowView { id, ..Default::default() };
+        let target = |image: &str| Target { process_name: image.into(), ..Default::default() };
+        let mut frame = Frame {
+            rows: vec![row(1), row(2), row(3)],
+            targets: HashMap::from([(1, target("OBS64.exe")), (2, target("game.exe"))]),
+            ..Default::default()
+        };
+        let marks = |f: &Frame| f.rows.iter().map(|r| r.excluded).collect::<Vec<_>>();
+        mark_excluded(&mut frame, &["obs64".to_string()]);
+        assert_eq!(marks(&frame), [true, false, false], "a row with no target (a heading) is never marked");
+        mark_excluded(&mut frame, &[]);
+        assert_eq!(marks(&frame), [false, false, false], "included again");
+    }
 
     #[test]
     fn rows_whose_processes_host_services_are_marked() {
