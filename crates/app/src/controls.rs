@@ -292,8 +292,11 @@ impl Controls {
     pub fn moderator_config(&self) -> negotium_moderator::ModeratorConfig {
         self.moderator.lock().unwrap_or_else(|e| e.into_inner()).clone()
     }
+    /// Sets what the moderator acts on and wakes the worker: a new exclusion ends a restraint, and
+    /// the rows' menus follow, at once.
     pub fn set_moderator_config(&self, config: negotium_moderator::ModeratorConfig) {
         *self.moderator.lock().unwrap_or_else(|e| e.into_inner()) = config;
+        self.poke();
     }
     pub fn set_tray_cpu(&self, on: bool) {
         self.tray_cpu.store(on, Ordering::Relaxed);
@@ -491,6 +494,13 @@ mod tests {
         assert_eq!(Page::from_name("ports"), Some(Page::Ports));
         assert_eq!(restart_args(Page::Ports), "--restarted --page=ports");
         assert_eq!(page_from_args(restart_args(Page::Ports).split(' ').map(String::from)), Some(Page::Ports));
+    }
+
+    #[test]
+    fn a_new_moderator_config_wakes_the_worker() {
+        let c = Controls::default();
+        c.set_moderator_config(negotium_moderator::ModeratorConfig::default());
+        assert!(c.wait(Duration::from_millis(20)), "an exclusion shows and acts without waiting for the next tick");
     }
 
     #[test]

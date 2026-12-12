@@ -360,6 +360,7 @@ impl LiveSource {
                 let ids = &mut self.ids;
                 let mut frame = read_history(&self.history, |h| build_frame(ids, snap, rows, &order, &top, h, &opts));
                 crate::view::mark_service_hosts(&mut frame, self.service_hosts());
+                crate::view::mark_excluded(&mut frame, &controls.moderator_config().exclusions);
                 Some(frame)
             }
             Page::Performance => {

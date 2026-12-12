@@ -1258,16 +1258,16 @@ fn main() -> Result<(), slint::PlatformError> {
                 let image = &target.process_name;
                 let mut s = settings.borrow_mut();
                 let already_excluded = negotium_moderator::is_user_excluded(image, &s.moderator.exclusions);
+                s.moderator.set_excluded(image, !already_excluded);
                 let toast_msg = if already_excluded {
-                    s.moderator.exclusions.retain(|ex| !negotium_moderator::same_image(ex, image));
                     format!("Included {} in Aequilibrium.", target.name)
                 } else {
-                    s.moderator.exclusions.push(image.clone());
                     format!("Excluded {} from Aequilibrium.", target.name)
                 };
                 controls.set_moderator_config(s.moderator.clone());
                 drop(saver.save(s.clone()));
                 if let Some(ui) = weak.upgrade() {
+                    negotium::settingspage::show_exclusions(&ui, &s.moderator.exclusions);
                     ui.set_toast(toast_msg.into());
                 }
                 return;

@@ -370,3 +370,21 @@ fn restore_all_ends_every_restraint_with_its_original_state() {
     assert_eq!(events.len(), 1);
     assert_eq!(moderator.restrained_count(), 0);
 }
+
+#[test]
+fn excluding_an_image_twice_keeps_one_entry() {
+    let mut config = ModeratorConfig::default();
+    config.set_excluded("obs64.exe", true);
+    config.set_excluded("OBS64.EXE", true);
+    config.set_excluded("obs64", true);
+    assert_eq!(config.exclusions, ["obs64.exe"]);
+}
+
+#[test]
+fn including_an_image_removes_every_match_and_nothing_else() {
+    let mut config = ModeratorConfig { exclusions: vec!["obs64".into(), "game.exe".into(), "OBS64.exe".into()], ..Default::default() };
+    config.set_excluded("obs64.exe", false);
+    assert_eq!(config.exclusions, ["game.exe"]);
+    config.set_excluded("not-listed.exe", false);
+    assert_eq!(config.exclusions, ["game.exe"]);
+}

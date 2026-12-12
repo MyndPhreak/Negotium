@@ -380,7 +380,10 @@ export component SettingsPage inherits VerticalLayout {
     property <string> aequilibrium-row-title: "Aequilibrium (Runaway CPU restraint)";
     property <string> aequilibrium-row-desc: "Automatically throttles background processes consuming high CPU when the system is under pressure, keeping the desktop responsive.";
     property <bool> aequilibrium-row-hit: !root.searching || root.setting-matches(root.search-text, root.aequilibrium-row-title, root.aequilibrium-row-desc);
-    property <bool> processes-hit: root.refresh-row-hit || root.group-row-hit || root.aequilibrium-row-hit;
+    property <string> exclusions-row-title: "Excluded apps";
+    property <string> exclusions-row-desc: root.exclusions.length == 0 ? "No excluded apps. To exclude an app, right-click it in the Overview." : "Aequilibrium does not restrain these apps.";
+    property <bool> exclusions-row-hit: !root.searching || root.setting-matches(root.search-text, root.exclusions-row-title, root.exclusions-row-desc);
+    property <bool> processes-hit: root.refresh-row-hit || root.group-row-hit || root.aequilibrium-row-hit || root.exclusions-row-hit;
     property <string> start-row-title: "Start with Windows";
     property <string> start-row-desc: "Open Negotium in the tray when you sign in.";
     property <bool> start-row-hit: !root.searching || root.setting-matches(root.search-text, root.start-row-title, root.start-row-desc);
@@ -439,6 +442,9 @@ export component SettingsPage inherits VerticalLayout {
     callback open-windows-task-manager();
     in property <bool> aequilibrium-enabled: true;
     callback aequilibrium-toggled(bool);
+    // The image names excluded from Aequilibrium, sorted; Remove includes one again.
+    in property <[string]> exclusions;
+    callback exclusion-removed(string);
     // A recorded fallback keeps the CPU renderer whatever the setting says: the switch shows off.
     property <bool> gpu-shown: root.gpu-rendering && !root.gpu-fallback;
     // The tint swatches after "Default colour"; a swatch gives its colour, Rust saves it.
@@ -691,6 +697,40 @@ export component SettingsPage inherits VerticalLayout {
                             interactive: root.interactive;
                             toggled(on) => { root.aequilibrium-toggled(on); }
                             focus-gained => { sv.reveal(aequilibrium-row.absolute-position.y, aequilibrium-row.height); }
+                        }
+                    }
+                    if root.exclusions-row-hit : Rectangle {
+                        vertical-stretch: 0;
+                        border-radius: Theme.radius;
+                        border-width: 1px;
+                        border-color: Theme.card-border;
+                        background: Theme.card;
+                        VerticalLayout {
+                            padding: 12px;
+                            spacing: 2px;
+                            Text { text: root.exclusions-row-title; color: Theme.text; font-size: 13px; font-weight: 600; wrap: word-wrap; }
+                            Text { text: root.exclusions-row-desc; color: Theme.muted; font-size: 11px; wrap: word-wrap; }
+                            for image in root.exclusions : HorizontalLayout {
+                                padding-top: 6px;
+                                spacing: 16px;
+                                Text {
+                                    horizontal-stretch: 1;
+                                    min-width: 0px;
+                                    text: image;
+                                    color: Theme.text;
+                                    font-size: 12px;
+                                    vertical-alignment: center;
+                                    overflow: elide;
+                                }
+                                remove := ActionButton {
+                                    horizontal-stretch: 0;
+                                    label: "Remove " + image + " from the excluded apps";
+                                    shown: "Remove";
+                                    interactive: root.interactive;
+                                    activated => { root.exclusion-removed(image); }
+                                    focus-gained => { sv.reveal(remove.absolute-position.y, remove.height); }
+                                }
+                            }
                         }
                     }
                 }
