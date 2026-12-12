@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.14.0](https://github.com/MyndPhreak/Negotium/compare/v0.13.1...v0.14.0) (2026-12-12)
+
+
+### Features
+
+* **app:** manage apps excluded from Aequilibrium ([#47](https://github.com/MyndPhreak/Negotium/issues/47)) ([8a79019](https://github.com/MyndPhreak/Negotium/commit/8a79019700e2264318b3634fa5ab300a8237f35b))
+
+
+### Bug Fixes
+
+* **app:** repaint the whole window when Windows drops its pixels ([#46](https://github.com/MyndPhreak/Negotium/issues/46)) ([5fc03fe](https://github.com/MyndPhreak/Negotium/commit/5fc03fe9210930cd1394c2b5d902d9d61e26a17d))
+
 ## [0.13.1](https://github.com/MyndPhreak/Negotium/compare/v0.13.0...v0.13.1) (2026-11-13)
 
 
