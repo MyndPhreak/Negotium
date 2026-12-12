@@ -292,8 +292,11 @@ impl Controls {
     pub fn moderator_config(&self) -> negotium_moderator::ModeratorConfig {
         self.moderator.lock().unwrap_or_else(|e| e.into_inner()).clone()
     }
+    /// Sets what the moderator acts on and wakes the worker: a new exclusion ends a restraint, and
+    /// the rows' menus follow, at once.
     pub fn set_moderator_config(&self, config: negotium_moderator::ModeratorConfig) {
         *self.moderator.lock().unwrap_or_else(|e| e.into_inner()) = config;
+        self.poke();
     }
     pub fn set_tray_cpu(&self, on: bool) {
         self.tray_cpu.store(on, Ordering::Relaxed);

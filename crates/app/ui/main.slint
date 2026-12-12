@@ -168,6 +168,7 @@ export component MainWindow inherits Window {
     in property <int> current-id: -1;
     in property <bool> current-actionable;
     in property <bool> current-hosts-services;
+    in property <bool> current-excluded;
     out property <length> list-scroll-y: list.scroll-y;
 
     callback select-page(int);
@@ -520,6 +521,7 @@ export component MainWindow inherits Window {
                             current-id: root.current-id;
                             current-actionable: root.current-actionable;
                             current-hosts-services: root.current-hosts-services;
+                            current-excluded: root.current-excluded;
                             list-focus(f) => { root.list-focus(f); }
                             list-key(k) => { return root.list-key(k); }
                             park-focus => { parking.focus(); }
@@ -611,6 +613,8 @@ export component MainWindow inherits Window {
                         group-toggled(i) => { root.settings-group-toggled(i); }
                         setting-matches(q, t, d) => { return root.setting-matches(q, t, d); }
                         aequilibrium-toggled(on) => { root.settings-aequilibrium-toggled(on); }
+                        exclusions: root.settings-exclusions;
+                        exclusion-removed(image) => { root.settings-exclusion-removed(image); }
                         bottom-inset: root.toast-inset;
                         interactive: !root.modal-open;
                         refresh-chosen(i) => { root.refresh-chosen(i); }

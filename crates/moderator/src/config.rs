@@ -1,3 +1,4 @@
+use crate::exclusions::{is_user_excluded, same_image};
 use negotium_actions::PriorityClass;
 use serde::{Deserialize, Serialize};
 
@@ -70,5 +71,11 @@ impl Default for ModeratorConfig {
 
 impl ModeratorConfig {
     /// Excludes `image` from Aequilibrium, or includes it again (see [`crate::same_image`]).
-    pub fn set_excluded(&mut self, _image: &str, _excluded: bool) {}
+    pub fn set_excluded(&mut self, image: &str, excluded: bool) {
+        if !excluded {
+            self.exclusions.retain(|ex| !same_image(ex, image));
+        } else if !is_user_excluded(image, &self.exclusions) {
+            self.exclusions.push(image.to_string());
+        }
+    }
 }

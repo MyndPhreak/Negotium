@@ -1149,7 +1149,7 @@ impl Bridge {
             sub: r.sub.clone().into(), cpu: r.cpu.clone().into(), mem: r.mem.clone().into(), disk: r.disk.clone().into(),
             gpu: r.gpu.clone().into(), net: r.net.clone().into(), bars: self.bars_model(i, &r.bars),
             hung: r.hung.clone().into(), expandable: r.expandable, expanded: self.is_open(r),
-            actionable: r.actionable, hosts_services: r.hosts_services, exited: r.exited, has_icon: icon.is_some(),
+            actionable: r.actionable, hosts_services: r.hosts_services, excluded: r.excluded, exited: r.exited, has_icon: icon.is_some(),
             icon: icon.unwrap_or_else(|| self.no_icon.clone()), windows: r.windows, last_in_card: r.last_in_card, pid: r.pid.clone().into(),
             col_pid: r.col_pid.clone().into(), col_proc_name: r.col_proc_name.clone().into(), col_status: r.col_status.clone().into(),
             col_threads: r.col_threads.clone().into(), col_handles: r.col_handles.clone().into(), col_publisher: r.col_publisher.clone().into(),
@@ -1356,6 +1356,7 @@ impl Bridge {
         ui.set_current_id(self.current.unwrap_or(-1));
         ui.set_current_actionable(index.is_some_and(|i| rows[i].actionable && !rows[i].exited));
         ui.set_current_hosts_services(index.is_some_and(|i| rows[i].hosts_services));
+        ui.set_current_excluded(index.is_some_and(|i| rows[i].excluded));
     }
 
     /// Scrolls the current row into view: only for the user's own keyboard moves (ruling PF1).

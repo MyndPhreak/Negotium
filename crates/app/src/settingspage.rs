@@ -9,7 +9,8 @@ use crate::integrate::{Action, TaskState};
 use crate::settings::{BackdropChoice, Saver, Settings, ThemeChoice, opacity_change, refresh_from_index};
 use crate::renderer::{self, Renderer};
 use crate::{MainWindow, platform};
-use slint::ComponentHandle;
+use crate::bridge::sync_model;
+use slint::{ComponentHandle, Model, ModelRc, VecModel};
 use negotium_actions::ActionError;
 use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
@@ -54,9 +55,22 @@ fn show_settings(ui: &MainWindow, s: &Settings) {
     ui.set_col_handles(s.col_handles);
     ui.set_col_publisher(s.col_publisher);
     ui.set_settings_aequilibrium_enabled(s.moderator.aequilibrium_enabled);
+    show_exclusions(ui, &s.moderator.exclusions);
     ui.set_settings_groups_open(slint::ModelRc::new(slint::VecModel::from(s.groups_open().to_vec())));
     // Off: GraphClock rests the view on the newest sample at once (PF3).
     ui.global::<crate::GraphClock>().set_smooth(s.smooth_graphs);
+}
+
+/// Lists the apps excluded from Aequilibrium, by name. Updates the shown list in place: every
+/// settings change comes through here, and a new model would rebuild the rows each time.
+pub fn show_exclusions(ui: &MainWindow, exclusions: &[String]) {
+    let mut images: Vec<slint::SharedString> = exclusions.iter().map(Into::into).collect();
+    images.sort_by_key(|i| i.to_lowercase());
+    let shown = ui.get_settings_exclusions();
+    match shown.as_any().downcast_ref::<VecModel<slint::SharedString>>() {
+        Some(list) => sync_model(list, images),
+        None => ui.set_settings_exclusions(ModelRc::new(VecModel::from(images))),
+    }
 }
 
 /// What the page shows about this copy: the installed copy offers admin mode, the Ctrl+Shift+Esc
@@ -685,6 +699,13 @@ impl SettingsWiring {
             ui.on_group_by_type_toggled(move |on| {
                 change.apply(|s| s.group_by_type = on);
                 controls.set_grouped(on);
+            });
+        }
+        {
+            let (change, controls) = (change.clone(), controls.clone());
+            ui.on_settings_exclusion_removed(move |image| {
+                change.apply(|s| s.moderator.set_excluded(&image, false));
+                controls.set_moderator_config(change.settings.borrow().moderator.clone());
             });
         }
         {

@@ -715,7 +715,11 @@ pub fn mark_service_hosts(frame: &mut Frame, service_pids: &HashSet<u32>) {
 
 /// Marks every row whose main process's image the user excluded from Aequilibrium: the image the
 /// row menu's item acts on.
-pub fn mark_excluded(_frame: &mut Frame, _exclusions: &[String]) {}
+pub fn mark_excluded(frame: &mut Frame, exclusions: &[String]) {
+    for row in &mut frame.rows {
+        row.excluded = frame.targets.get(&row.id).is_some_and(|t| negotium_moderator::is_user_excluded(&t.process_name, exclusions));
+    }
+}
 
 #[cfg(test)]
 mod tests {

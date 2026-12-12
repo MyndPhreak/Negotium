@@ -15,6 +15,8 @@ export struct RowData {
     hung: string, expandable: bool, expanded: bool, actionable: bool,
     // A process of it hosts Windows services (the menu's Go to service(s)).
     hosts-services: bool,
+    // The user excluded it from Aequilibrium (the menu then offers to include it).
+    excluded: bool,
     // The app or process went away while the list was frozen: shown in place, dimmed, inert.
     exited: bool,
     // The program's icon, extracted off the UI thread; has-icon is false until it arrives (and for
@@ -310,6 +312,7 @@ component StaticHeader inherits Rectangle {
 component RowMenu inherits Rectangle {
     in property <bool> actionable;
     in property <bool> hosts-services;
+    in property <bool> excluded;
     callback action(string);
     public function open(x: length, y: length) {
         area.show({ x: x, y: y });
@@ -326,7 +329,7 @@ component RowMenu inherits Rectangle {
             MenuItem { title: "Set CPU affinity..."; enabled: root.actionable; activated => { root.action("set-affinity"); } }
             MenuItem { title: "Set CPU priority..."; enabled: root.actionable; activated => { root.action("set-priority"); } }
             MenuSeparator { }
-            MenuItem { title: "Exclude from Aequilibrium"; enabled: root.actionable; activated => { root.action("toggle-aequilibrium-exclusion"); } }
+            MenuItem { title: root.excluded ? "Include in Aequilibrium" : "Exclude from Aequilibrium"; enabled: root.actionable; activated => { root.action("toggle-aequilibrium-exclusion"); } }
             MenuSeparator { }
             MenuItem { title: "Open file location"; enabled: root.actionable; activated => { root.action("open-location"); } }
             MenuItem { title: "Search online"; enabled: root.actionable; activated => { root.action("search-online"); } }
@@ -369,6 +372,7 @@ export component AppList inherits VerticalLayout {
     in property <int> current-id: -1;
     in property <bool> current-actionable;
     in property <bool> current-hosts-services;
+    in property <bool> current-excluded;
     out property <bool> hovered: area.has-hover;
     out property <length> scroll-y: lv.content-y;
     // Row heights by kind, mirrored from crate::view::ROW_H_* (a test keeps them equal): Rust sums
@@ -580,6 +584,7 @@ export component AppList inherits VerticalLayout {
         key-menu := RowMenu {
             actionable: root.current-actionable;
             hosts-services: root.current-hosts-services;
+            excluded: root.current-excluded;
             action(name) => { root.action(name, root.menu-target); }
             area := TouchArea {
                 enabled: root.interactive;
@@ -664,6 +669,7 @@ export component AppList inherits VerticalLayout {
                                 menu := RowMenu {
                                     actionable: r.actionable;
                                     hosts-services: r.hosts-services;
+                                    excluded: r.excluded;
                                     action(name) => { root.action(name, root.menu-target); }
                                     // Never takes focus itself; key presses a focused control in this row rejects
                                     // (the buttons take only Space and Return) bubble up here.
